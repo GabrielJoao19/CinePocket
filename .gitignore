@@ -55,3 +55,7 @@ backend/.certs/
 **/__pycache__/
 .pytest_cache/
 output/playwright/
+# Arquivos gerados pelo setup do SQLite para Web.
+/web/sqlite3.wasm
+/web/sqflite_sw.js
+/web/sqflite_sw.js.map

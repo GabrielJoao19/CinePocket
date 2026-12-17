@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CinePocket · Persistência local</title>
+  <style>
+    :root {
+      --bg: #121112;
+      --paper: #1d1c1d;
+      --text: #fff8eb;
+      --muted: #cbc2b7;
+      --gold: #ffd268;
+      --line: #544b3e;
+      font-family: system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; }
+    main { max-width: 82rem; margin: 0 auto; padding: clamp(1rem, 4vw, 4rem); }
+    .slide {
+      display: grid;
+      align-content: center;
+      gap: clamp(1rem, 2.5vw, 2rem);
+      min-height: min(74dvh, 48rem);
+      padding: clamp(1.4rem, 5vw, 5rem);
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--gold);
+      background: radial-gradient(ellipse at top right, #322819, var(--paper) 65%);
+    }
+    [hidden] { display: none !important; }
+    h1, h2, h3, p, ol, dl, pre { margin: 0; }
+    h1, h2 { line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+    h1 { font-size: clamp(2.55rem, 7vw, 6rem); font-weight: 800; }
+    h2 { font-size: clamp(2rem, 5vw, 4rem); }
+    h3 { font-size: clamp(1.1rem, 2vw, 1.45rem); margin-bottom: .55rem; }
+    p, li, dd { font-size: clamp(1rem, 1.65vw, 1.3rem); line-height: 1.5; }
+    strong { color: var(--text); }
+    p, dd { color: var(--muted); }
+    .label { font-size: .83rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; color: var(--gold); }
+    .intro { font-size: clamp(1.18rem, 2.3vw, 1.75rem); max-width: 38ch; }
+    .cover, .cols { display: grid; grid-template-columns: 1.28fr 1fr; align-items: center; gap: clamp(1.25rem, 4vw, 4rem); }
+    .cover > *, .cols > * { min-width: 0; }
+    .cover > div:first-child { display: grid; gap: 1rem; }
+    .film {
+      display: grid;
+      align-content: center;
+      gap: .6rem;
+      min-height: 14rem;
+      border-block: .9rem dashed var(--gold);
+      padding: 1.7rem;
+      background: #382e20;
+      transform: rotate(-4deg);
+    }
+    .film b { font-size: clamp(1.45rem, 4vw, 3.2rem); line-height: 1; }
+    .film span { color: var(--gold); font-size: 1rem; }
+    .flow { display: grid; gap: .7rem; list-style: none; padding: 0; }
+    .flow li { padding: .7rem 0 .7rem 1rem; border-left: 3px solid var(--gold); }
+    .flow span { display: block; color: var(--muted); font-size: .88em; }
+    .mapping { display: grid; grid-template-columns: max-content 1fr; gap: .8rem 1.3rem; }
+    .mapping dt { padding-top: .18em; color: var(--gold); font-weight: 700; }
+    .mapping dd { margin: 0; }
+    pre { padding: 1.15rem; border: 1px solid var(--line); background: #161413; color: #ffe09a; overflow: auto; font-size: clamp(.87rem, 1.6vw, 1.16rem); line-height: 1.65; }
+    ol.demo { padding-left: 1.35em; display: grid; gap: .65em; }
+    .demo li::marker { color: var(--gold); font-weight: 750; }
+    nav { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: space-between; }
+    nav .buttons { display: flex; gap: .5rem; }
+    button { font: inherit; color: var(--text); background: var(--paper); border: 1px solid var(--line); border-radius: .3rem; padding: .55rem .9rem; cursor: pointer; }
+    button:disabled { opacity: .42; cursor: default; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+    a { color: var(--gold); }
+    .source { font-size: .9rem; }
+    @media (max-width: 720px) {
+      .cover, .cols { grid-template-columns: 1fr; }
+      .film { min-height: 9rem; transform: none; }
+      .slide { min-height: 65dvh; }
+    }
+    @media print {
+      @page { size: landscape; margin: 0; }
+      html { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      main { max-width: none; padding: 0; }
+      .slide, .slide[hidden] { display: grid !important; min-height: 100vh; margin: 0; break-after: page; }
+      .slide:last-of-type { break-after: auto; }
+      nav { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section class="slide" aria-labelledby="capa">
+    <div class="cover">
+      <div>
+        <p class="label">CinePocket</p>
+        <h1 id="capa">Persistência local com SQLite</h1>
+        <p class="intro">Uma lista de filmes que continua disponível depois de fechar e reabrir o aplicativo.</p>
+      </div>
+      <div class="film" aria-hidden="true"><span>CINEPOCKET</span><b>Lista para assistir</b><span>Filmes salvos no dispositivo</span></div>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="escolha">
+    <h2 id="escolha">Por que salvar a lista no dispositivo?</h2>
+    <div class="cols">
+      <p class="intro">Lembrar quais filmes queremos assistir é uma tarefa pessoal. A lista pode ser consultada e editada mesmo quando a API está indisponível.</p>
+      <div>
+        <h3>Cada registro guarda um filme</h3>
+        <p>Título, ano opcional, status de assistido e anotações. A lista pertence ao dispositivo e pode ser aberta na tela inicial.</p>
+      </div>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="banco">
+    <h2 id="banco">Como o dado chega ao SQLite</h2>
+    <div class="cols">
+      <ol class="flow">
+        <li><strong>Tela Flutter</strong><span>Valida o formulário e aguarda a operação com async/await.</span></li>
+        <li><strong>WatchlistEntry</strong><span>toMap() prepara a gravação. fromMap() reconstrói o filme após a consulta.</span></li>
+        <li><strong>WatchlistDatabase</strong><span>Abre o banco na primeira operação. onCreate cria a tabela automaticamente.</span></li>
+      </ol>
+      <div>
+        <h3>watchlist_entries</h3>
+        <pre><code>id             INTEGER PRIMARY KEY
+title          TEXT
+search_title   TEXT
+year           INTEGER (opcional)
+watched        INTEGER (0 ou 1)
+notes          TEXT</code></pre>
+      </div>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="crud">
+    <h2 id="crud">As quatro operações na mesma tela</h2>
+    <dl class="mapping">
+      <dt>Inserir</dt><dd>Toque em <strong>Novo filme</strong>, preencha o formulário e salve.</dd>
+      <dt>Listar</dt><dd>Abra a lista para ler os registros do banco, em ordem de título.</dd>
+      <dt>Atualizar</dt><dd>Use o lápis para alterar os dados, inclusive o status <strong>Já assisti</strong>.</dd>
+      <dt>Excluir</dt><dd>Use a lixeira e confirme a exclusão do registro selecionado.</dd>
+    </dl>
+  </section>
+  <section class="slide" aria-labelledby="filtro">
+    <h2 id="filtro">A busca acontece no banco</h2>
+    <div class="cols">
+      <div><p>A pessoa pode digitar parte do título. O app envia o termo como argumento do SQL e mostra os filmes encontrados.</p></div>
+      <div>
+        <pre><code>SELECT * FROM watchlist_entries
+WHERE search_title LIKE ? ESCAPE '!'
+ORDER BY search_title, id
+
+Argumento para “Castelo”
+%castelo%</code></pre>
+      </div>
+    </div>
+    <p>O app usa títulos em minúsculas para comparar e trata % e _ digitados como caracteres literais.</p>
+  </section>
+  <section class="slide" aria-labelledby="demo">
+    <h2 id="demo">Demonstração ao vivo</h2>
+    <ol class="demo">
+      <li>Abra <strong>Lista para assistir</strong> e adicione <em>O Castelo Animado</em> e <em>Meu Amigo Totoro</em>.</li>
+      <li>Encerre o aplicativo, abra novamente e confira os dois registros.</li>
+      <li>Busque <em>castelo</em> e confirme que só aparece o título correspondente.</li>
+      <li>Marque o filme como assistido, salve e confira o novo status.</li>
+      <li>Exclua o filme, limpe a busca e confira que Totoro continua na lista.</li>
+    </ol>
+    <p class="source"><a href="https://pub.dev/packages/sqflite">Documentação do sqflite</a></p>
+  </section>
+  <nav aria-label="Navegação da apresentação" hidden>
+    <span id="position" role="status"></span>
+    <div class="buttons">
+      <button id="previous" type="button" aria-label="Slide anterior">‹ Anterior</button>
+      <button id="next" type="button" aria-label="Próximo slide">Próximo ›</button>
+    </div>
+  </nav>
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const position = document.querySelector('#position');
+  let current = 0;
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, number) => { slide.hidden = number !== current; });
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    position.textContent = `Slide ${current + 1} de ${slides.length}`;
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelector('nav').hidden = false;
+  previous.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === 'Home') show(0);
+      if (event.key === 'End') show(slides.length - 1);
+      if (event.key === 'ArrowLeft') show(current - 1);
+      if (event.key === 'ArrowRight') show(current + 1);
+    }
+  });
+  show(0);
+</script>
+</body>
+</html>

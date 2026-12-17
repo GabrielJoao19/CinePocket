@@ -40,4 +40,36 @@ cofre, falhas de comunicação, JSON, navegação, busca e troca de contas.
 
 Capturas Web demonstram o fluxo, mas não substituem teste do cofre em Android/iOS.
 
-A interface ativa é a consulta autenticada de filmes, cadastro, detalhes e favoritos.
+## Lista para assistir com SQLite
+
+A lista salva filmes incluídos manualmente no dispositivo, com título, ano,
+status de assistido e anotações. Ela atende ao caso em que a pessoa quer
+consultar e editar sua lista mesmo quando a API está indisponível. Os registros
+são compartilhados por quem usa a mesma instalação do app. Na Web, a lista é
+local ao perfil do navegador e à origem (endereço e porta).
+
+Abra **Lista para assistir** na tela de login ou toque no marcador na barra
+do catálogo. Use **Novo filme** para inserir, o lápis para editar e a lixeira
+para excluir. Digite parte de um título em **Buscar por título** e pressione
+Enter ou toque na lupa. A busca usa `LIKE` com argumento SQL.
+
+No primeiro acesso, a classe `WatchlistDatabase` abre
+`cinepocket_watchlist.db` e cria a tabela `watchlist_entries` pela opção
+`onCreate` do `sqflite`. `WatchlistEntry.toMap()` prepara os valores gravados
+e `WatchlistEntry.fromMap()` reconstrói cada registro consultado.
+
+A lista funciona em Android, iOS, macOS e na Web. Para rodar na Web fora do
+Docker, prepare o WebAssembly e o worker antes de iniciar o app:
+
+```sh
+flutter pub get
+dart run sqflite_common_ffi_web:setup
+flutter run -d chrome --web-port=8080
+```
+
+Para verificar a persistência no celular, cadastre dois filmes, encerre o app
+e abra novamente a lista. Na Web, feche e reabra na mesma origem e no mesmo
+perfil do navegador. Depois busque um filme, altere o status e exclua o registro
+pela interface.
+
+[Apresentação da atividade em HTML](docs/cinepocket-persistencia.html).

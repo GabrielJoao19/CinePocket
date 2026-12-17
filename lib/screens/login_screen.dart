@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../navigation/route_names.dart';
 import '../services/api_service.dart';
+import '../services/watchlist_database.dart';
 import '../theme.dart';
 import 'register_screen.dart';
 
@@ -159,6 +160,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextButton(
                         onPressed: _busy ? null : _clearSession,
                         child: const Text('Limpar sessão armazenada')),
+                    if (WatchlistDatabase.isSupported)
+                      TextButton.icon(
+                        onPressed: _busy ? null : () => Navigator.of(context)
+                            .pushNamed(RouteNames.watchlist),
+                        icon: const Icon(Icons.bookmark_border),
+                        label: const Text('Lista para assistir'),
+                      ),
                   ],
                 )),
           ),
