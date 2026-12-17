@@ -70,10 +70,11 @@ jobs:
               const find = name => page.locator('[aria-label*=' + JSON.stringify(name) + ']');
               const saveMovie = async (title, capture) => {
                 await page.getByRole('button',{name:'Novo filme'}).click();
-                const fields = page.getByRole('textbox');
-                await fields.nth(0).click();
-                await page.keyboard.insertText(title);
-                await page.keyboard.press('Tab');
+                await page.getByRole('button',{name:'Salvar'}).waitFor();
+                await page.mouse.click(322, 219);
+                await page.keyboard.type(title, {delay: 30});
+                const titleField = page.locator('input:focus').first();
+                assert.equal(await titleField.inputValue(), title);
                 if (capture) await shot('01-cadastro');
                 await page.getByRole('button',{name:'Salvar'}).click();
                 await find(title).first().waitFor();
@@ -88,11 +89,11 @@ jobs:
               await find('O Castelo Animado').first().waitFor();
               await find('Meu Amigo Totoro').first().waitFor();
               await shot('03-reabertura');
-              await page.getByRole('textbox').click();
-              const searchInput = page.locator('input').filter({visible:true}).first();
-              await searchInput.fill('castelo');
+              await page.mouse.click(300, 119);
+              await page.keyboard.type('castelo', {delay: 35});
+              const searchInput = page.locator('input:focus').first();
               assert.equal(await searchInput.inputValue(), 'castelo');
-              await searchInput.press('Enter');
+              await page.keyboard.press('Enter');
               await find('O Castelo Animado').first().waitFor();
               await find('Meu Amigo Totoro').first().waitFor({state:'detached'});
               await shot('04-busca');
@@ -119,5 +120,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/capturas pubspec.lock
+          if git diff --cached --quiet; then exit 0; fi
           git commit -m "Registra capturas do CinePocket e dependências resolvidas"
           git push
