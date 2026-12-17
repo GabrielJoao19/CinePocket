@@ -7,6 +7,7 @@ import 'screens/login_screen.dart';
 import 'screens/consultation_screen.dart';
 import 'services/api_service.dart';
 import 'screens/movie_details_screen.dart';
+import 'screens/watchlist_screen.dart';
 import 'theme.dart';
 
 void main() {
@@ -64,6 +65,7 @@ class _CinePocketAppState extends State<CinePocketApp> {
                 message: ModalRoute.of(context)?.settings.arguments as String?),
             RouteNames.consultation: (_) => const ConsultationScreen(),
             RouteNames.home: (_) => const ConsultationScreen(),
+            RouteNames.watchlist: (_) => const WatchlistScreen(),
             RouteNames.details: (context) {
               final movie = ModalRoute.of(context)!.settings.arguments;
               return movie is Movie

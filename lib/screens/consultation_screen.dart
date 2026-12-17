@@ -4,6 +4,7 @@ import '../models/movie.dart';
 import '../navigation/route_names.dart';
 import '../providers/favorites_provider.dart';
 import '../services/api_service.dart';
+import '../services/watchlist_database.dart';
 import '../theme.dart';
 
 /// A consulta protegida é a tela principal após login/restauração da sessão.
@@ -99,6 +100,12 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     final visible = _favoritesOnly ? favorites.movies : _movies;
     return Scaffold(
       appBar: AppBar(title: const Text('CinePocket · Filmes'), actions: [
+        if (WatchlistDatabase.isSupported)
+          IconButton(
+            onPressed: () => Navigator.of(context).pushNamed(RouteNames.watchlist),
+            icon: const Icon(Icons.bookmark_border),
+            tooltip: 'Lista para assistir',
+          ),
         IconButton(
             onPressed: _busy || favorites.busy ? null : _load,
             icon: const Icon(Icons.refresh),
