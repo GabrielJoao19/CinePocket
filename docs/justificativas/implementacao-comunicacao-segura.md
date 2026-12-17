@@ -145,6 +145,14 @@ def login(body: Credentials):
 - [test/api_service_test.dart](../../test/api_service_test.dart#L42-L73) (login e credenciais inválidas), [test/api_service_test.dart](../../test/api_service_test.dart#L107-L123) (erros de leitura/gravação no armazenamento) e [test/auth_flow_test.dart](../../test/auth_flow_test.dart#L54-L70) comprovam envio JSON, gravação no cofre, bloqueio de credenciais inválidas e permanência no login em caso de falha de gravação.
 - [backend/tests/test_api.py](../../backend/tests/test_api.py#L59-L61) comprova armazenamento da senha com hash `$argon2id$` (nunca em texto puro).
 
+**Evidências visuais (execução real no Flutter Web + API HTTPS `https://localhost:8443`):**
+- Após o cadastro (`POST /auth/register` → `201`), a tela de login orienta a entrada e realiza `POST /auth/login` (`200`), gravando o JWT criptografado em `FlutterSecureStorage.cinepocket_access_token` no armazenamento seguro do navegador.
+- Ao recarregar a página, a sessão armazenada é recuperada do `flutter_secure_storage` e revalidada no servidor (`GET /me`, `GET /movies`, `GET /favorites` → `200`).
+
+![Cadastro concluído e tela de autenticação pronta para login](comunicacao-segura/02-autenticacao-cadastro-login.png)
+
+![Sessão persistida no armazenamento seguro após recarregamento da página](comunicacao-segura/03-armazenamento-sessao.png)
+
 ---
 
 ## 2. Consulta protegida (`Authorization: Bearer`) e exibição dos dados
@@ -237,6 +245,11 @@ _api.onSessionExpired = (message) {
 **Evidências nos testes:**
 - [test/auth_flow_test.dart](../../test/auth_flow_test.dart#L11-L52): simula expiração (`401`) ao favoritar, confirma `store.value == null`, remoção dos dados na tela e `canPop() == false` no login.
 - [backend/tests/test_api.py](../../backend/tests/test_api.py#L64-L81): valida que requisições sem token, com token expirado, adulterado ou com `iss`/`aud` incorretos recebem `401`.
+
+**Evidência visual (expiração real com `JWT_TTL_SECONDS=4`):**
+- Após aguardar a expiração do token e acionar atualização, a API retornou `401 Unauthorized` em `/me`, o aplicativo removeu `FlutterSecureStorage.cinepocket_access_token` do armazenamento seguro e redirecionou para o login:
+
+![Redirecionamento automático para o login após token expirado (HTTP 401)](comunicacao-segura/05-token-expirado-401.png)
 
 ---
 
@@ -348,6 +361,12 @@ void _checkStatus(http.Response response) {
 | **Resposta JSON inválida** | Captura `FormatException` ou estrutura fora do contrato (`Movie`/`SessionUser`/`access_token`). | `api_service_test.dart` (`invalid movie/login payload`) |
 | **Falha no armazenamento seguro** | Trata erros de leitura (não envia requisição), gravação (permanece no login) e exclusão (bloqueia reutilização local via `_blocked = true`). | `api_service_test.dart`, `auth_flow_test.dart` |
 | **Falha ao salvar favorito** | Não altera a lista local sem sucesso do servidor (`204`). | `public_api_test.dart` (`failed write on server`) |
+
+**Evidências visuais — Credenciais inválidas (`401`) e Servidor indisponível:**
+
+![Tratamento de credenciais inválidas sem gravação de sessão](comunicacao-segura/04-credenciais-invalidas.png)
+
+![Tratamento de falha de comunicação quando o servidor está indisponível](comunicacao-segura/06-falha-comunicacao.png)
 
 ---
 
