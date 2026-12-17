@@ -51,9 +51,14 @@ jobs:
           (async () => {
             const browser = await chromium.launch();
             try {
-              const page = await browser.newPage({ viewport: { width: 820, height: 680 } });
-              page.setDefaultTimeout(12000);
-              page.on('pageerror', error => console.error(error));
+              const context = await browser.newContext({ viewport: { width: 820, height: 680 } });
+              let page;
+              const newPage = async () => {
+                page = await context.newPage();
+                page.setDefaultTimeout(15000);
+                page.on('pageerror', error => console.error(error));
+              };
+              await newPage();
               const openList = async () => {
                 await page.goto('http://127.0.0.1:8080');
                 const accessibility = page.locator('flt-semantics-placeholder');
@@ -77,13 +82,17 @@ jobs:
               await saveMovie('O Castelo Animado', true);
               await saveMovie('Meu Amigo Totoro', false);
               await shot('02-lista');
+              await page.close();
+              await newPage();
               await openList();
               await find('O Castelo Animado').first().waitFor();
               await find('Meu Amigo Totoro').first().waitFor();
               await shot('03-reabertura');
               await page.getByRole('textbox').click();
-              await page.keyboard.insertText('castelo');
-              await page.getByRole('button',{name:'Buscar na lista'}).click();
+              const searchInput = page.locator('input').filter({visible:true}).first();
+              await searchInput.fill('castelo');
+              assert.equal(await searchInput.inputValue(), 'castelo');
+              await searchInput.press('Enter');
               await find('O Castelo Animado').first().waitFor();
               await find('Meu Amigo Totoro').first().waitFor({state:'detached'});
               await shot('04-busca');
@@ -105,6 +114,7 @@ jobs:
           })().catch(error => { console.error(error); console.log('::error title=Captura Chromium::' + String(error).replaceAll('\n', '%0A')); process.exitCode = 1; });
           NODE
       - name: Salvar evidências na branch da atividade
+        if: ${{ always() && hashFiles('docs/capturas/*.png') != '' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
