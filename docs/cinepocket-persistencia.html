@@ -64,6 +64,7 @@
     .mapping dt { padding-top: .18em; color: var(--gold); font-weight: 700; }
     .mapping dd { margin: 0; }
     pre { padding: 1.15rem; border: 1px solid var(--line); background: #161413; color: #ffe09a; overflow: auto; font-size: clamp(.87rem, 1.6vw, 1.16rem); line-height: 1.65; }
+    pre.evidence { white-space: pre-wrap; overflow-wrap: anywhere; }
     ol.demo { padding-left: 1.35em; display: grid; gap: .65em; }
     .demo li::marker { color: var(--gold); font-weight: 750; }
     nav { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: space-between; }
@@ -152,6 +153,30 @@ Argumento para “Castelo”
       </div>
     </div>
     <p>O app usa títulos em minúsculas para comparar e trata % e _ digitados como caracteres literais.</p>
+  </section>
+  <section class="slide" aria-labelledby="evidencia-persistencia">
+    <p class="label">Registro de execução · 17/12/2026, 15:32 (Brasília)</p>
+    <h2 id="evidencia-persistencia">Três filmes recuperados após reabrir o banco</h2>
+    <p>O primeiro processo criou a tabela e gravou os registros. Um novo processo abriu o mesmo arquivo SQLite e recuperou os três filmes.</p>
+    <pre class="evidence"><code>Ambiente: Node.js v24.14.1 · SQLite 3.51.2
+Tabela watchlist_entries criada com o SQL do CinePocket.
+Inserção: 3 registros gravados em arquivo.
+Após encerrar e reabrir: 3 filmes recuperados.
+Títulos: Meu Amigo Totoro | O Castelo Animado | Árvore d'Água 100%_!</code></pre>
+    <p class="source">Saída real do <a href="validar-sqlite.cjs">teste reproduzível</a>. O script usa o esquema do CinePocket e executa no SQLite via Node.js.</p>
+  </section>
+  <section class="slide" aria-labelledby="evidencia-crud">
+    <p class="label">Registro de execução · Mesmo arquivo SQLite</p>
+    <h2 id="evidencia-crud">A busca, a edição e a exclusão funcionaram</h2>
+    <p>O filtro retornou um filme. Depois de editar e excluir esse registro, uma terceira execução confirmou que os outros dois continuavam gravados.</p>
+    <pre class="evidence"><code>Busca por "CASTELO": 1 resultado · O Castelo Animado
+Busca por "%_!": 1 resultado literal.
+Edição: watched=1, notes="Rever".
+Exclusão: 1 registro removido.
+Segunda reabertura: 2 filmes restantes.
+O Castelo Animado ausente; Meu Amigo Totoro continua na lista.
+OK: inserção, listagem, busca, edição, exclusão e persistência.</code></pre>
+    <p class="source">A busca usa o mesmo predicado SQL com argumento que a implementação Dart. As linhas acima registram o teste do banco.</p>
   </section>
   <section class="slide" aria-labelledby="demo">
     <h2 id="demo">Demonstração ao vivo</h2>
