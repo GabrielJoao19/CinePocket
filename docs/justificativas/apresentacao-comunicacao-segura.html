@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CinePocket — Comunicação Segura com JWT e HTTPS</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --surface: #171a22;
+      --surface-2: #1f2430;
+      --border: #2c3242;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-soft: rgba(250, 204, 21, 0.14);
+      --green: #4ade80;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --code-bg: #0b0d12;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 40px 56px 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(24px);
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 46px;
+      line-height: 1.15;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    h1 span { color: var(--accent); }
+
+    h2 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    p, li {
+      font-size: 16px;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+
+    strong { color: var(--text); }
+
+    code.inline {
+      background: var(--surface-2);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.9em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+      align-items: start;
+    }
+
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+      align-items: start;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr 0.65fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card.highlight {
+      border-color: rgba(250, 204, 21, 0.45);
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.06), var(--surface));
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 13px;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+
+    .file-ref {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      margin-bottom: -4px;
+    }
+
+    .evidence-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .evidence-box img {
+      max-height: 58vh;
+      width: auto;
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .evidence-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .evidence-pair .evidence-box img {
+      max-height: 46vh;
+    }
+
+    .caption {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    td { color: #cbd5e1; }
+
+    .cover {
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      background: radial-gradient(circle at 85% 20%, rgba(250, 204, 21, 0.12), transparent 45%), var(--bg);
+    }
+
+    .cover-meta {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .arch-diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--accent);
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      background: rgba(14, 16, 21, 0.92);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      z-index: 20;
+    }
+
+    .progress-bar {
+      position: fixed;
+      bottom: 52px;
+      left: 0;
+      height: 3px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+      z-index: 21;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .counter {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      body { overflow: visible; background: var(--bg); }
+      .controls, .progress-bar { display: none; }
+      .slide {
+        position: relative;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: CAPA -->
+  <section class="slide cover active">
+    <span class="tag">Desenvolvimento Mobile · Segurança em APIs REST</span>
+    <h1><span>CinePocket</span><br />Comunicação Segura com JWT e HTTPS</h1>
+    <p style="font-size: 20px; max-width: 780px;">
+      Implementação completa do ciclo de autenticação em Flutter consumindo uma API REST própria em FastAPI + SQLite, com armazenamento seguro via <code class="inline">flutter_secure_storage</code>, validação estrita de HTTPS e tratamento resiliente de falhas.
+    </p>
+    <div class="cover-meta">
+      <div class="pill"><strong>Integrantes:</strong> João Gabriel · Lukas Sodré</div>
+      <div class="pill"><strong>Stack:</strong> Flutter + Provider + http + flutter_secure_storage</div>
+      <div class="pill"><strong>Backend:</strong> FastAPI + SQLite + Argon2id + JWT HS256</div>
+    </div>
+    <p style="margin-top: 24px; font-size: 14px; color: var(--muted);">
+      Navegação: use as setas <strong>←</strong> / <strong>→</strong> ou os botões abaixo · <strong>F</strong> para tela cheia · <strong>Ctrl+P</strong> para exportar em PDF.
+    </p>
+  </section>
+
+  <!-- SLIDE 2: ARQUITETURA -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">01 · Visão Geral</span>
+        <h2>Arquitetura e Por Que Adotamos API Própria</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <h3>Fluxo de Comunicação</h3>
+        <div class="arch-diagram">Flutter App (HTTPS)
+   │  POST /auth/login · /auth/register
+   │  GET /me · /movies · /favorites (Bearer JWT)
+   ▼
+API Própria FastAPI + SQLite (Argon2id + JWT HS256)
+   │  HTTPS (sem repassar o JWT do usuário)
+   ▼
+Studio Ghibli API (Catálogo público)</div>
+        <ul>
+          <li><strong>Isolamento real por conta:</strong> APIs públicas de teste (como DummyJSON) não persistem os favoritos reais do CinePocket por usuário.</li>
+          <li><strong>Segurança de ponta a ponta:</strong> o JWT do usuário nunca é repassado para a API externa; o servidor identifica o dono apenas pelo <code class="inline">sub</code> validado.</li>
+        </ul>
+      </div>
+      <div class="card highlight">
+        <h3>Ciclo Completo Implementado</h3>
+        <ul>
+          <li><strong>1. Cadastro (<code class="inline">POST /auth/register</code>):</strong> senha armazenada com hash <strong>Argon2id</strong>, nunca em texto puro.</li>
+          <li><strong>2. Login (<code class="inline">POST /auth/login</code>):</strong> validação das credenciais e emissão de JWT <code class="inline">HS256</code>.</li>
+          <li><strong>3. Cofre seguro:</strong> <code class="inline">access_token</code> gravado em <code class="inline">flutter_secure_storage</code>; senha limpa da memória imediatamente.</li>
+          <li><strong>4. Consulta protegida:</strong> abertura automática de <code class="inline">ConsultationScreen</code> enviando <code class="inline">Authorization: Bearer &lt;token&gt;</code>.</li>
+          <li><strong>5. Expiração / Logout:</strong> HTTP <code class="inline">401</code> remove o token, limpa o cache de favoritos e reinicia a pilha no login.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: AUTENTICAÇÃO JWT -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">02 · Autenticação JWT</span>
+        <h2>Login, Validação de Formato e Gravação Segura</h2>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:155-181</div>
+        <pre>Future&lt;void&gt; login(String email, String password) async {
+  final response = await _request('POST', loginPath,
+      body: {'email': email, 'password': password});
+  if (response.statusCode == 401 || response.statusCode == 403) {
+    throw const ApiFailure('E-mail ou senha inválidos.');
+  }
+  _checkStatus(response);
+  final json = _json(response);
+  final token = json is Map&lt;String, dynamic&gt; ? json['access_token'] : null;
+  if (token is! String || token.isEmpty ||
+      !RegExp(r'^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$')
+          .hasMatch(token)) {
+    throw const ApiFailure('A API não retornou um JWT Access Token válido.');
+  }
+  try {
+    await tokens.write(token);
+    _blocked = false;
+    currentUser = null;
+    sessionVersion++;
+    notifyListeners();
+  } on Exception {
+    _blocked = true;
+    throw const ApiFailure(
+      'Não foi possível salvar a sessão no armazenamento seguro.');
+  }
+}</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Por que foi implementado assim?</h3>
+        <ul>
+          <li><strong>Validação estrutural do JWT:</strong> antes de gravar, o cliente verifica o padrão <code class="inline">header.payload.signature</code>, evitando salvar strings corrompidas ou respostas inesperadas.</li>
+          <li><strong>Falha segura na gravação:</strong> se <code class="inline">tokens.write(token)</code> falhar, <code class="inline">_blocked = true</code> impede acesso indevido e mantém o usuário na tela de login.</li>
+          <li><strong>Higiene de credenciais:</strong> na <code class="inline">LoginScreen</code>, <code class="inline">_password.clear()</code> limpa o campo após o envio e a senha nunca é gravada localmente.</li>
+        </ul>
+      </div>
+      <div class="evidence-box">
+        <img src="comunicacao-segura/02-autenticacao-cadastro-login.png" alt="Tela de cadastro e login" />
+        <div class="caption">Evidência: cadastro (<code class="inline">201</code>) e autenticação na API HTTPS local.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3.1: GUIA LOGIN - PARTE 1 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">02.1 · Explicação Guiada — Login (1/3)</span>
+        <h2>Enviando Credenciais e Bloqueando Erros de Acesso</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:155-161</div>
+        <pre>Future&lt;void&gt; login(String email, String password) async {
+  final response = await _request('POST', loginPath,
+      body: {'email': email, 'password': password});
+  if (response.statusCode == 401 || response.statusCode == 403) {
+    throw const ApiFailure('E-mail ou senha inválidos.');
+  }
+  _checkStatus(response);</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Linhas 1–3 (<code class="inline">_request('POST', ...)</code>):</strong> envia e-mail e senha em JSON via HTTPS para <code class="inline">/auth/login</code>, nunca na URL.</li>
+          <li><strong>Linhas 4–6 (<code class="inline">401</code> ou <code class="inline">403</code>):</strong> se o servidor recusar as credenciais, interrompe imediatamente com uma mensagem amigável, sem expor detalhes internos.</li>
+          <li><strong>Linha 7 (<code class="inline">_checkStatus(response)</code>):</strong> garante que erros de servidor (<code class="inline">500+</code>) ou outros status fora de <code class="inline">2xx</code> também sejam barrados antes de ler o corpo.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3.2: GUIA LOGIN - PARTE 2 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">02.2 · Explicação Guiada — Login (2/3)</span>
+        <h2>Extraindo e Validando o Formato do JWT</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:162-169</div>
+        <pre>  final json = _json(response);
+  final token = json is Map&lt;String, dynamic&gt; ? json['access_token'] : null;
+  if (token is! String ||
+      token.isEmpty ||
+      !RegExp(r'^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$')
+          .hasMatch(token)) {
+    throw const ApiFailure('A API não retornou um JWT Access Token válido.');
+  }</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Linha 1 (<code class="inline">_json(response)</code>):</strong> decodifica o JSON com segurança; se vier HTML ou texto quebrado, lança <code class="inline">ApiFailure</code>.</li>
+          <li><strong>Linha 2 (<code class="inline">json['access_token']</code>):</strong> verifica se a resposta é realmente um objeto JSON (<code class="inline">Map</code>) antes de ler a chave.</li>
+          <li><strong>Linhas 3–8 (<code class="inline">RegExp</code>):</strong> confere se o token possui exatamente 3 partes separadas por ponto (<code class="inline">header.payload.signature</code>). Isso evita gravar lixo ou tokens malformados no cofre.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3.3: GUIA LOGIN - PARTE 3 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">02.3 · Explicação Guiada — Login (3/3)</span>
+        <h2>Persistência no Cofre e Controle de Versão da Sessão</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:170-181</div>
+        <pre>  try {
+    await tokens.write(token);
+    _blocked = false;
+    currentUser = null;
+    sessionVersion++;
+    notifyListeners();
+  } on Exception {
+    _blocked = true;
+    throw const ApiFailure(
+        'Não foi possível salvar a sessão no armazenamento seguro.');
+  }</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Linha 2 (<code class="inline">tokens.write(token)</code>):</strong> grava o JWT no armazenamento seguro (<code class="inline">flutter_secure_storage</code>).</li>
+          <li><strong>Linhas 3–6:</strong> libera o uso da sessão (<code class="inline">_blocked = false</code>), limpa o usuário anterior, incrementa <code class="inline">sessionVersion</code> e avisa os listeners (como <code class="inline">FavoritesProvider</code>) para zerar caches antigos.</li>
+          <li><strong>Linhas 7–11 (<code class="inline">on Exception</code>):</strong> se o cofre falhar ao gravar, trava a sessão (<code class="inline">_blocked = true</code>) e mantém o usuário na tela de login.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: ARMAZENAMENTO SEGURO VS SHAREDPREFERENCES -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">03 · Armazenamento em Repouso</span>
+        <h2><code class="inline">flutter_secure_storage</code> × <code class="inline">SharedPreferences</code></h2>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:19-35</div>
+        <pre>abstract class TokenStore {
+  Future&lt;String?&gt; read();
+  Future&lt;void&gt; write(String token);
+  Future&lt;void&gt; delete();
+}
+
+class SecureTokenStore implements TokenStore {
+  final FlutterSecureStorage storage;
+  SecureTokenStore({this.storage = const FlutterSecureStorage()});
+  static const _key = 'cinepocket_access_token';
+  @override
+  Future&lt;String?&gt; read() => storage.read(key: _key);
+  @override
+  Future&lt;void&gt; write(String token) => storage.write(key: _key, value: token);
+  @override
+  Future&lt;void&gt; delete() => storage.delete(key: _key);
+}</pre>
+        <table>
+          <thead>
+            <tr><th>Critério</th><th>SharedPreferences</th><th>flutter_secure_storage</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Uso ideal</strong></td><td>Preferências não sensíveis (tema, idioma, filtros).</td><td>Credenciais e segredos (JWT Access Token).</td></tr>
+            <tr><td><strong>Proteção</strong></td><td>Arquivo/chave-valor comum sem cofre criptográfico.</td><td>Keychain (Apple), Encrypted storage (Android), Web Crypto (Web).</td></tr>
+            <tr><td><strong>JWT?</strong></td><td><strong>Não.</strong> Token Bearer exposto permite sequestro de sessão.</td><td><strong>Sim.</strong> Obrigatório para persistência segura.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card highlight">
+        <h3>Justificativa da Arquitetura</h3>
+        <ul>
+          <li><strong>Injeção via <code class="inline">TokenStore</code>:</strong> desacopla a regra de sessão do plugin nativo, permitindo testar falhas de I/O com <code class="inline">MemoryTokens</code>.</li>
+          <li><strong>Prova em execução:</strong> após login, o navegador gravou <code class="inline">FlutterSecureStorage.cinepocket_access_token</code> cifrado. Ao recarregar a página, o app recuperou o token e revalidou <code class="inline">/me</code> automaticamente.</li>
+        </ul>
+      </div>
+      <div class="evidence-box">
+        <img src="comunicacao-segura/03-armazenamento-sessao.png" alt="Sessão revalidada após recarregamento" />
+        <div class="caption">Evidência : após reload da página, sessão restaurada via <code class="inline">flutter_secure_storage</code>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4.1: GUIA TOKENSTORE (ABSTRACT CLASS) -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">03.1 · Explicação Guiada — Armazenamento (1/2)</span>
+        <h2>O Contrato <code class="inline">abstract class TokenStore</code></h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:19-23</div>
+        <pre>abstract class TokenStore {
+  Future&lt;String?&gt; read();
+  Future&lt;void&gt; write(String token);
+  Future&lt;void&gt; delete();
+}</pre>
+      </div>
+      <div class="card highlight">
+        <h3>O que é e por que existe?</h3>
+        <ul>
+          <li><strong>Contrato mínimo (Interface):</strong> define apenas as 3 operações essenciais sobre o token: ler (<code class="inline">read</code>), gravar (<code class="inline">write</code>) e apagar (<code class="inline">delete</code>).</li>
+          <li><strong>Desacoplamento (Padrão Strategy):</strong> o <code class="inline">ApiService</code> não depende diretamente do plugin <code class="inline">FlutterSecureStorage</code>; ele conversa apenas com esse contrato.</li>
+          <li><strong>Por que isso ajuda na prática?</strong> Em produção injetamos o cofre real (<code class="inline">SecureTokenStore</code>); nos testes automatizados injetamos <code class="inline">MemoryTokens</code> para simular falhas de leitura/gravação sem precisar de aparelho físico.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4.2: GUIA SECURETOKENSTORE -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">03.2 · Explicação Guiada — Armazenamento (2/2)</span>
+        <h2>Implementação Real: <code class="inline">SecureTokenStore</code></h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:25-35</div>
+        <pre>class SecureTokenStore implements TokenStore {
+  final FlutterSecureStorage storage;
+  SecureTokenStore({this.storage = const FlutterSecureStorage()});
+  static const _key = 'cinepocket_access_token';
+  @override
+  Future&lt;String?&gt; read() => storage.read(key: _key);
+  @override
+  Future&lt;void&gt; write(String token) => storage.write(key: _key, value: token);
+  @override
+  Future&lt;void&gt; delete() => storage.delete(key: _key);
+}</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Linhas 2–3 (<code class="inline">storage</code>):</strong> recebe uma instância de <code class="inline">FlutterSecureStorage</code> (com valor padrão pronto para uso em produção).</li>
+          <li><strong>Linha 4 (<code class="inline">_key</code>):</strong> define uma chave fixa e privada (<code class="inline">'cinepocket_access_token'</code>), evitando erros de digitação espalhados pelo código.</li>
+          <li><strong>Linhas 5–10 (<code class="inline">read</code>, <code class="inline">write</code>, <code class="inline">delete</code>):</strong> cada método apenas repassa a operação para o cofre nativo (Keychain no iOS/macOS, armazenamento criptografado no Android, Web Crypto na Web).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: CONSULTA PROTEGIDA -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">04 · Consulta Protegida</span>
+        <h2>Cabeçalho <code class="inline">Authorization: Bearer</code> e Desserialização JSON</h2>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="file-ref">lib/models/movie.dart:25-44</div>
+        <pre>factory Movie.fromJson(dynamic json) {
+  if (json is! Map&lt;String, dynamic&gt; ||
+      json['id'] is! String || (json['id'] as String).isEmpty ||
+      json['title'] is! String || (json['title'] as String).trim().isEmpty ||
+      json['year'] is! int || json['rating'] is! num) {
+    throw const FormatException();
+  }
+  return Movie(
+    id: json['id'],
+    title: json['title'],
+    year: json['year'],
+    rating: (json['rating'] as num).toDouble(),
+    director: json['director'] is String ? json['director'] : '',
+    ...
+  );
+}</pre>
+        <div class="file-ref">lib/screens/consultation_screen.dart:190-195</div>
+        <pre>title: Text(movie.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+subtitle: Text('Ano: ${movie.year}\nNota: ${movie.rating}\nDireção: ${movie.director}'),</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Por que foi implementado assim?</h3>
+        <ul>
+          <li><strong>Token lido sob demanda:</strong> <code class="inline">_authorizedRequest</code> lê o JWT direto do <code class="inline">flutter_secure_storage</code> e envia <code class="inline">Authorization: Bearer &lt;token&gt;</code> em <code class="inline">/me</code>, <code class="inline">/movies</code> e <code class="inline">/favorites</code>.</li>
+          <li><strong>Contrato JSON defensivo:</strong> <code class="inline">Movie.fromJson</code> rejeita campos nulos ou tipos inválidos lançando <code class="inline">FormatException</code>, evitando quebra na UI.</li>
+          <li><strong>Acima do mínimo exigido:</strong> exibe <strong>4 atributos</strong> (título, ano, nota e direção), além da identidade da conta autenticada.</li>
+        </ul>
+      </div>
+      <div class="evidence-box">
+        <img src="comunicacao-segura/01-login-consulta-protegida.png" alt="Tela de consulta autenticada" />
+        <div class="caption">Evidência: lista de filmes, 4 atributos, identidade da conta e favorito salvo.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5.1: GUIA CONSULTA - MOVIE.FROMJSON -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">04.1 · Explicação Guiada — Desserialização (1/2)</span>
+        <h2>Validando o JSON Antes de Criar o Objeto <code class="inline">Movie</code></h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/models/movie.dart:25-33</div>
+        <pre>factory Movie.fromJson(dynamic json) {
+  if (json is! Map&lt;String, dynamic&gt; ||
+      json['id'] is! String || (json['id'] as String).isEmpty ||
+      json['title'] is! String || (json['title'] as String).trim().isEmpty ||
+      json['year'] is! int || json['rating'] is! num) {
+    throw const FormatException();
+  }</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Linha 1 (<code class="inline">factory</code>):</strong> permite validar os dados antes de instanciar o objeto <code class="inline">Movie</code>.</li>
+          <li><strong>Linhas 2–5:</strong> confere o tipo e a presença de cada campo obrigatório (<code class="inline">id</code> e <code class="inline">title</code> não vazios, <code class="inline">year</code> inteiro, <code class="inline">rating</code> numérico).</li>
+          <li><strong>Linha 6 (<code class="inline">FormatException</code>):</strong> se a API devolver um payload fora do contrato, o erro é capturado pelo <code class="inline">ApiService</code> e vira uma mensagem clara na tela, sem quebrar a lista.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5.2: GUIA CONSULTA - EXIBIÇÃO -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">04.2 · Explicação Guiada — Exibição (2/2)</span>
+        <h2>Montando o Modelo e Exibindo os 4 Atributos</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/models/movie.dart:34-43 &amp; consultation_screen.dart:190-195</div>
+        <pre>  return Movie(
+    id: json['id'],
+    title: json['title'],
+    year: json['year'],
+    rating: (json['rating'] as num).toDouble(),
+    director: json['director'] is String ? json['director'] : '',
+  );
+...
+title: Text(movie.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+subtitle: Text('Ano: ${movie.year}\nNota: ${movie.rating}\nDireção: ${movie.director}'),</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Conversão segura (<code class="inline">toDouble()</code>):</strong> aceita tanto <code class="inline">int</code> quanto <code class="inline">double</code> vindos do JSON para a nota.</li>
+          <li><strong>Campos opcionais protegidos:</strong> se <code class="inline">director</code> não vier como texto, assume string vazia em vez de lançar erro de tipo.</li>
+          <li><strong>Requisito da atividade:</strong> a lista apresenta <strong>4 atributos</strong> visíveis por filme (título, ano, nota e direção), superando o mínimo de 3 exigido.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: TOKEN EXPIRADO (401) -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">05 · Expiração de Sessão</span>
+        <h2>Tratamento Automático de <code class="inline">401 Unauthorized</code></h2>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:212-224</div>
+        <pre>final response = await _request(method, path, token: token, body: body);
+if (version != sessionVersion) throw const SessionExpired();
+if (response.statusCode == 401) {
+  String message = 'Sessão expirada. Entre novamente.';
+  try {
+    await logout();
+  } on ApiFailure {
+    message = 'Sessão expirada. Falha ao remover o token...';
+  }
+  onSessionExpired?.call(message);
+  throw SessionExpired(message);
+}</pre>
+        <div class="file-ref">lib/main.dart:32-36</div>
+        <pre>_api.onSessionExpired = (message) {
+  _navigator.currentState?.pushNamedAndRemoveUntil(
+      RouteNames.login, (_) =&gt; false,
+      arguments: message);
+};</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Por que foi implementado assim?</h3>
+        <ul>
+          <li><strong>Limpeza total da pilha:</strong> <code class="inline">pushNamedAndRemoveUntil(..., (_) =&gt; false)</code> impede que o usuário volte para a tela protegida usando o botão "Voltar".</li>
+          <li><strong>Proteção contra concorrência:</strong> <code class="inline">sessionVersion</code> descarta respostas atrasadas de uma sessão anterior após troca de conta.</li>
+          <li><strong>Bloqueio em caso de erro de exclusão:</strong> se o cofre falhar ao apagar o token, <code class="inline">_blocked = true</code> impede sua reutilização na execução atual.</li>
+        </ul>
+      </div>
+      <div class="evidence-box">
+        <img src="comunicacao-segura/05-token-expirado-401.png" alt="Redirecionamento após 401" />
+        <div class="caption">Evidência  (<code class="inline">JWT_TTL_SECONDS=4</code>): token expirado → 401 → redirecionado ao login.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6.1: GUIA 401 - LEITURA E CONCORRÊNCIA -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">05.1 · Explicação Guiada — Sessão Protegida (1/2)</span>
+        <h2>Leitura do Cofre e Proteção contra Sessão Trocada</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:196-213</div>
+        <pre>Future&lt;http.Response&gt; _authorizedRequest(String method, String path, ...) async {
+  final version = sessionVersion;
+  if (_blocked) throw const SessionExpired();
+  String? token;
+  try { token = await tokens.read(); } on Exception {
+    throw const ApiFailure('Não foi possível ler o armazenamento seguro.');
+  }
+  if (token == null || token.isEmpty) {
+    onSessionExpired?.call('Sessão ausente. Entre novamente.');
+    throw const SessionExpired('Sessão ausente. Entre novamente.');
+  }
+  if (version != sessionVersion) throw const SessionExpired();</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">final version = sessionVersion</code>:</strong> fotografa qual sessão iniciou a requisição.</li>
+          <li><strong><code class="inline">tokens.read()</code> protegido:</strong> se não houver token ou o cofre falhar, nenhuma chamada protegida sai do app.</li>
+          <li><strong>Checagem pós-leitura (<code class="inline">version != sessionVersion</code>):</strong> se o usuário saiu ou trocou de conta enquanto o cofre lia, a requisição antiga é abortada imediatamente.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6.2: GUIA 401 - REDIRECIONAMENTO -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">05.2 · Explicação Guiada — Resposta 401 (2/2)</span>
+        <h2>Remoção do Token e Limpeza da Pilha de Telas</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:214-224 &amp; lib/main.dart:32-36</div>
+        <pre>if (response.statusCode == 401) {
+  String message = 'Sessão expirada. Entre novamente.';
+  try { await logout(); } on ApiFailure {
+    message = 'Sessão expirada. Falha ao remover o token...';
+  }
+  onSessionExpired?.call(message);
+  throw SessionExpired(message);
+}
+...
+_api.onSessionExpired = (message) {
+  _navigator.currentState?.pushNamedAndRemoveUntil(
+      RouteNames.login, (_) =&gt; false, arguments: message);
+};</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">await logout()</code>:</strong> apaga o JWT do <code class="inline">flutter_secure_storage</code>, zera <code class="inline">currentUser</code> e incrementa <code class="inline">sessionVersion</code>.</li>
+          <li><strong><code class="inline">onSessionExpired?.call(message)</code>:</strong> dispara o redirecionamento global usando a <code class="inline">NavigatorKey</code> em <code class="inline">main.dart</code>.</li>
+          <li><strong><code class="inline">(_) =&gt; false</code>:</strong> remove todas as telas anteriores da pilha para que o botão "Voltar" não reabra a tela protegida.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: HTTPS E PROTEÇÃO EM TRÂNSITO -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">06 · Dados em Trânsito</span>
+        <h2>HTTPS Obrigatório e Migração Dev → Produção</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:92-116</div>
+        <pre>Uri _endpoint(String path) {
+  final base = Uri.tryParse(baseUrl);
+  if (base == null || base.scheme != 'https' ||
+      base.host.isEmpty || base.userInfo.isNotEmpty ||
+      base.hasQuery || base.hasFragment ||
+      !path.startsWith('/') || path.startsWith('//')) {
+    throw const ApiFailure('Configure uma API HTTPS válida para continuar.');
+  }
+  ...
+}
+final request = http.Request(method, _endpoint(path))
+  ..followRedirects = false
+  ..headers['Accept'] = 'application/json';</pre>
+        <div class="file-ref">android/app/src/main/AndroidManifest.xml:4-6</div>
+        <pre>&lt;application
+    android:allowBackup="false"
+    android:usesCleartextTraffic="false"</pre>
+      </div>
+      <div class="card highlight">
+        <h3>HTTP em Desenvolvimento × HTTPS em Produção</h3>
+        <ul>
+          <li><strong>Por que bloquear HTTP no cliente:</strong> o app rejeita URLs sem <code class="inline">https://</code> e desativa redirects (<code class="inline">followRedirects = false</code>) para impedir downgrade ou vazamento do cabeçalho <code class="inline">Authorization</code>.</li>
+          <li><strong>Sem bypass TLS:</strong> o aplicativo nunca aceita certificados inválidos no código; em dev local confiamos explicitamente em <code class="inline">backend/.certs/cert.pem</code>.</li>
+          <li><strong>Diferença na produção:</strong> se dev usasse HTTP puro, credenciais e tokens seriam expostos em texto claro (<em>Man-in-the-Middle</em>). Em produção, exige-se certificado público válido (CA confiável), terminação TLS no proxy reverso e <code class="inline">usesCleartextTraffic="false"</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7.1: GUIA HTTPS - VALIDAÇÃO DE URL -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">06.1 · Explicação Guiada — HTTPS (1/2)</span>
+        <h2>Barreira de URL no Cliente (<code class="inline">_endpoint</code>)</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:92-104</div>
+        <pre>Uri _endpoint(String path) {
+  final base = Uri.tryParse(baseUrl);
+  if (base == null || base.scheme != 'https' ||
+      base.host.isEmpty || base.userInfo.isNotEmpty ||
+      base.hasQuery || base.hasFragment ||
+      !path.startsWith('/') || path.startsWith('//')) {
+    throw const ApiFailure('Configure uma API HTTPS válida para continuar.');
+  }</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">base.scheme != 'https'</code>:</strong> impede qualquer chamada em HTTP puro antes mesmo de abrir socket.</li>
+          <li><strong><code class="inline">userInfo.isNotEmpty</code> / <code class="inline">hasQuery</code>:</strong> bloqueia credenciais embutidas na URL (<code class="inline">user:pass@host</code>) e parâmetros inesperados.</li>
+          <li><strong><code class="inline">!path.startsWith('/') || path.startsWith('//')</code>:</strong> evita ataques de <em>open redirect</em> ou troca de domínio na concatenação do caminho.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7.2: GUIA HTTPS - REDIRECTS E ANDROID -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">06.2 · Explicação Guiada — HTTPS (2/2)</span>
+        <h2>Sem Redirects Automáticos e Bloqueio Nativo Android</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">api_service.dart:114-116 &amp; AndroidManifest.xml:4-6</div>
+        <pre>final request = http.Request(method, _endpoint(path))
+  ..followRedirects = false
+  ..headers['Accept'] = 'application/json';
+...
+&lt;application
+    android:allowBackup="false"
+    android:usesCleartextTraffic="false"</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">followRedirects = false</code>:</strong> impede que um servidor malicioso ou proxy redirecione a requisição levando o cabeçalho <code class="inline">Authorization: Bearer</code> para outro destino.</li>
+          <li><strong><code class="inline">usesCleartextTraffic="false"</code>:</strong> o próprio sistema Android bloqueia qualquer tráfego HTTP não cifrado em nível de rede.</li>
+          <li><strong><code class="inline">allowBackup="false"</code>:</strong> impede backup automático em nuvem/ADB dos dados locais do aplicativo.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: TRATAMENTO DE ERROS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">07 · Resiliência</span>
+        <h2>Tratamento dos 6 Cenários de Falha Exigidos</h2>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:122-142</div>
+        <pre>try {
+  return await (() async {
+    final response = await client.send(request);
+    return http.Response.fromStream(response);
+  })().timeout(timeout);
+} on TimeoutException {
+  throw const ApiFailure('Tempo de conexão esgotado. Tente novamente.');
+} on Exception {
+  throw const ApiFailure(
+      'Servidor indisponível. Verifique sua conexão e tente novamente.');
+}</pre>
+        <table>
+          <thead>
+            <tr><th>Cenário</th><th>Tratamento no CinePocket</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Servidor indisponível</strong></td><td>Captura falha de rede/DNS/TLS e HTTP <code class="inline">5xx</code> com aviso claro.</td></tr>
+            <tr><td><strong>Timeout de conexão</strong></td><td>Limite de 15s; exibe mensagem de tempo esgotado.</td></tr>
+            <tr><td><strong>Credenciais inválidas</strong></td><td>HTTP <code class="inline">401/403</code> no login mantém formulário e não grava sessão.</td></tr>
+            <tr><td><strong>Token expirado</strong></td><td>HTTP <code class="inline">401</code> apaga token, limpa cache e volta ao login.</td></tr>
+            <tr><td><strong>JSON inválido</strong></td><td>Captura <code class="inline">FormatException</code> em <code class="inline">_json()</code> e nos modelos.</td></tr>
+            <tr><td><strong>Falha no cofre</strong></td><td>Trata exceções em leitura, gravação e exclusão (<code class="inline">_blocked</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="evidence-pair">
+        <div class="evidence-box">
+          <img src="comunicacao-segura/04-credenciais-invalidas.png" alt="Credenciais inválidas" />
+          <div class="caption">Credenciais inválidas (<code class="inline">401</code> no login).</div>
+        </div>
+        <div class="evidence-box">
+          <img src="comunicacao-segura/06-falha-comunicacao.png" alt="Servidor indisponível" />
+          <div class="caption">Falha de comunicação (servidor offline).</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8.1: GUIA TRATAMENTO DE ERROS - REDE E TIMEOUT -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">07.1 · Explicação Guiada — Erros de Rede (1/2)</span>
+        <h2>Capturando Timeout e Servidor Indisponível</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:122-134</div>
+        <pre>try {
+  return await (() async {
+    final response = await client.send(request);
+    return http.Response.fromStream(response);
+  })().timeout(timeout);
+} on TimeoutException {
+  throw const ApiFailure('Tempo de conexão esgotado. Tente novamente.');
+} on Exception {
+  throw const ApiFailure(
+      'Servidor indisponível. Verifique sua conexão e tente novamente.');
+}</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">.timeout(timeout)</code> (15s):</strong> garante que o aplicativo nunca fique travado em carregamento infinito se a rede travar.</li>
+          <li><strong><code class="inline">on TimeoutException</code>:</strong> traduz a expiração do prazo em uma mensagem clara para o usuário tentar novamente.</li>
+          <li><strong><code class="inline">on Exception</code>:</strong> captura falhas de DNS, TLS, conexão recusada ou perda de internet e converte em <code class="inline">ApiFailure</code> amigável, sem expor stack traces.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8.2: GUIA TRATAMENTO DE ERROS - JSON E STATUS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">07.2 · Explicação Guiada — JSON e Status HTTP (2/2)</span>
+        <h2>Validando Resposta JSON e Códigos HTTP</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">lib/services/api_service.dart:136-153</div>
+        <pre>dynamic _json(http.Response response) {
+  try {
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  } on FormatException {
+    throw const ApiFailure('A API retornou uma resposta JSON inválida.');
+  }
+}
+
+void _checkStatus(http.Response response) {
+  if (response.statusCode &gt;= 500) {
+    throw const ApiFailure('Servidor indisponível. Tente novamente mais tarde.');
+  }
+  if (response.statusCode &lt; 200 || response.statusCode &gt;= 300) {
+    throw ApiFailure('Não foi possível concluir a requisição (${response.statusCode}).');
+  }
+}</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">utf8.decode(response.bodyBytes)</code>:</strong> evita problemas de acentuação ao ler os bytes da resposta HTTP.</li>
+          <li><strong><code class="inline">on FormatException</code>:</strong> se um proxy ou erro retornar HTML em vez de JSON, o app não quebra e informa o usuário.</li>
+          <li><strong><code class="inline">_checkStatus</code>:</strong> separa erros internos do servidor (<code class="inline">5xx</code>) de outros status inesperados antes de prosseguir com o fluxo.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ANÁLISE DO PACOTE ENCRYPT -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">08 · Criptografia Adicional</span>
+        <h2>Análise Técnica sobre o Pacote <code class="inline">Encrypt</code></h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <h3>Perguntas Obrigatórias da Atividade</h3>
+        <ul>
+          <li><strong>1. O HTTPS já protege os dados transmitidos?</strong><br />
+            Sim. O TLS protege confidencialidade, integridade e autenticidade do servidor em trânsito. Porém, o TLS termina no servidor/proxy e não cifra dados após gravados em banco ou logs (e JWT JWS é assinado, não cifrado).</li>
+          <li><strong>2. Quando usar uma camada adicional com <code class="inline">Encrypt</code>?</strong><br />
+            Quando houver requisito explícito de criptografia ponta a ponta (<em>E2EE</em>) que nem o servidor possa ler, opacidade após terminação TLS em proxies intermediários, ou arquivos sensíveis fora do cofre seguro.</li>
+          <li><strong>3. Vantagens e desvantagens:</strong><br />
+            <strong>Vantagens:</strong> proteção extra além do canal TLS.<br />
+            <strong>Desvantagens:</strong> alta complexidade de gestão/rotação de chaves, sobrecarga de CPU/payload e risco de vulnerabilidades por erro de implementação.</li>
+        </ul>
+      </div>
+      <div class="card highlight">
+        <h3>Decisão Técnica Adotada: Não Utilizar <code class="inline">Encrypt</code></h3>
+        <ul>
+          <li><strong>Adequação ao escopo:</strong> HTTPS protege os dados em trânsito e <code class="inline">flutter_secure_storage</code> protege o JWT em repouso.</li>
+          <li><strong>Falsa sensação de segurança:</strong> embutir uma chave simétrica fixa no código Flutter seria facilmente extraível por engenharia reversa do binário.</li>
+          <li><strong>Conclusão:</strong> instalar o pacote <code class="inline">encrypt</code> sem infraestrutura de troca/rotação de chaves não substitui HTTPS, autenticação nem autorização no servidor.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: BACKEND, DIFICULDADES E VALIDAÇÃO -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">09 · Backend &amp; Validação</span>
+        <h2>Isolamento no Servidor, Dificuldades e Testes</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">backend/app.py:161-177</div>
+        <pre>def current_user(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+    if credentials is None or credentials.scheme.lower() != 'bearer':
+        raise unauthorized()
+    try:
+        claims = jwt.decode(credentials.credentials, secret, algorithms=['HS256'],
+                            issuer='cinepocket-api', audience='cinepocket-app',
+                            options={'require': ['sub', 'exp', 'iat', 'iss', 'aud', 'jti']})
+        uid = str(UUID(claims['sub']))
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError) as error:
+        raise unauthorized() from error
+    with db() as connection:
+        row = connection.execute('SELECT id, name, email FROM users WHERE id = ?', (uid,)).fetchone()
+    if row is None:
+        raise unauthorized()
+    return User(**dict(row))</pre>
+        <p style="font-size: 14px;">
+          Tentativas de enviar <code class="inline">user_id</code> no corpo são rejeitadas (<code class="inline">422</code>); senhas usam <strong>Argon2id</strong>.
+        </p>
+      </div>
+      <div class="card highlight">
+        <h3>Principais Dificuldades e Resultados</h3>
+        <ul>
+          <li><strong>Catálogo público + contas privadas:</strong> exigiu API intermediária em SQLite e limpeza determinística do <code class="inline">FavoritesProvider</code> via <code class="inline">sessionVersion</code>.</li>
+          <li><strong>Certificados locais autoassinados:</strong> como não há bypass TLS no Flutter, o certificado <code class="inline">cert.pem</code> precisa ser confiado no cliente/ambiente.</li>
+  
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10.1: GUIA BACKEND - JWT -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">09.1 · Explicação Guiada — Backend (1/2)</span>
+        <h2>Decodificação Estrita do JWT no FastAPI</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">backend/app.py:161-170</div>
+        <pre>def current_user(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+    if credentials is None or credentials.scheme.lower() != 'bearer':
+        raise unauthorized()
+    try:
+        claims = jwt.decode(credentials.credentials, secret, algorithms=['HS256'],
+                            issuer='cinepocket-api', audience='cinepocket-app',
+                            options={'require': ['sub', 'exp', 'iat', 'iss', 'aud', 'jti']})
+        uid = str(UUID(claims['sub']))</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong>Esquema <code class="inline">Bearer</code> obrigatório:</strong> rejeita requisições sem cabeçalho <code class="inline">Authorization: Bearer</code>.</li>
+          <li><strong>Algoritmo fixo (<code class="inline">HS256</code>):</strong> impede ataques de troca de algoritmo (<code class="inline">alg=none</code>).</li>
+          <li><strong>Validação de claims:</strong> exige assinatura válida, emissor (<code class="inline">iss</code>), audiência (<code class="inline">aud</code>), expiração (<code class="inline">exp</code>) e <code class="inline">sub</code> em formato UUID válido.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10.2: GUIA BACKEND - BANCO -->
+  <section class="slide">
+    <div class="slide-header">
+      <div>
+        <span class="tag">09.2 · Explicação Guiada — Backend (2/2)</span>
+        <h2>Confirmação da Conta no SQLite e Isolamento</h2>
+      </div>
+    </div>
+    <div class="grid-equal">
+      <div class="card">
+        <div class="file-ref">backend/app.py:171-177</div>
+        <pre>    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError) as error:
+        raise unauthorized() from error
+    with db() as connection:
+        row = connection.execute('SELECT id, name, email FROM users WHERE id = ?', (uid,)).fetchone()
+    if row is None:
+        raise unauthorized()
+    return User(**dict(row))</pre>
+      </div>
+      <div class="card highlight">
+        <h3>Guia linha por linha</h3>
+        <ul>
+          <li><strong><code class="inline">raise unauthorized()</code>:</strong> qualquer falha na decodificação retorna HTTP <code class="inline">401</code> padronizado.</li>
+          <li><strong>SQL parametrizado (<code class="inline">WHERE id = ?</code>):</strong> previne SQL Injection e confirma que a conta ainda existe no SQLite.</li>
+          <li><strong>Dono vem apenas do token:</strong> todas as rotas de favoritos usam o <code class="inline">User.id</code> retornado aqui, impedindo acesso a favoritos de outros usuários.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="progress-bar" id="progress"></div>
+<div class="controls">
+  <div class="nav-btns">
+    <button id="prevBtn" onclick="go(-1)">← Anterior</button>
+    <button id="nextBtn" onclick="go(1)">Próximo →</button>
+    <button onclick="toggleFullscreen()">Tela Cheia (F)</button>
+  </div>
+  <div class="counter" id="counter">Slide 1 / 10</div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  let idx = 0;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = `Slide ${idx + 1} / ${slides.length}`;
+    progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === slides.length - 1;
+  }
+
+  function go(delta) {
+    const next = idx + delta;
+    if (next >= 0 && next < slides.length) {
+      idx = next;
+      render();
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      go(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      go(-1);
+    } else if (e.key.toLowerCase() === 'f') {
+      toggleFullscreen();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
